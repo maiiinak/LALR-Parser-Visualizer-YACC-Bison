@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Generated Bison / Flex / C build artifacts
+generated/
+*.tab.c
+*.tab.h
+*.output
+*.dot
+*.xml
+lex.yy.c
+compiler
+compiler.exe
+*.exe
+*.o
+*.obj
+
+# Logs and runtime temp files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local

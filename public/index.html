@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LALR Parser Visualizer using YACC/Bison</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">LR</div>
+      <div class="brand-text">
+        <h1>LALR Parser Visualizer using YACC/Bison</h1>
+        <p>Context-Free Grammar · FIRST &amp; FOLLOW · GNU Bison LALR(1) Automaton · Flex Tokenization · Step Simulator</p>
+      </div>
+    </div>
+    <div class="toolchain-badges" id="toolchain-badges">
+      <span class="status-pill"><span class="dot"></span>Checking Bison…</span>
+      <span class="status-pill"><span class="dot"></span>Checking Flex…</span>
+    </div>
+  </header>
+
+  <!-- NAVIGATION -->
+  <nav class="navbar" id="navbar">
+    <button class="nav-btn active" data-view="home">Home</button>
+    <button class="nav-btn" data-view="grammar">Grammar Input</button>
+    <button class="nav-btn" data-view="firstfollow">FIRST &amp; FOLLOW</button>
+    <button class="nav-btn" data-view="automaton">LALR Automaton <span class="nav-badge" id="nav-states-badge">0</span></button>
+    <button class="nav-btn" data-view="tables">Parsing Tables <span class="nav-badge" id="nav-conflicts-badge">0</span></button>
+    <button class="nav-btn" data-view="simulator">Parsing Simulator <span class="nav-badge" id="nav-sim-badge">—</span></button>
+    <button class="nav-btn" data-view="parsetree">Parse Tree</button>
+    <button class="nav-btn" data-view="about">About Project</button>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+
+    <!-- 1. HOME -->
+    <section class="view-section active" id="view-home">
+      <div class="hero-card">
+        <div>
+          <h2>LALR(1) Parser Visualizer powered by GNU Bison &amp; Flex</h2>
+          <p>
+            An interactive Compiler Design PBL workbench that compiles any Context-Free Grammar through real
+            <strong>GNU Bison</strong> (<code>%define lr.type lalr</code>) and <strong>Flex</strong>, computes
+            <strong>FIRST</strong> and <strong>FOLLOW</strong> sets, visualizes the <strong>LALR(1) state automaton</strong>
+            and <strong>CLR(1)→LALR(1) state merging</strong>, constructs genuine <strong>ACTION &amp; GOTO tables</strong>,
+            and simulates parsing step-by-step with a live <strong>Parse Tree</strong>.
+          </p>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="switchView('grammar')">Open Grammar Editor</button>
+          <button class="btn btn-teal" onclick="switchView('simulator')">Run Parsing Simulator</button>
+        </div>
+      </div>
+
+      <div id="home-toolchain-alert"></div>
+
+      <div class="stats-row" id="home-stats">
+        <div class="stat-card">
+          <div class="stat-label">Start Symbol</div>
+          <div class="stat-value" id="stat-start">—</div>
+          <div class="stat-sub" id="stat-rules">0 productions</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">LALR(1) States</div>
+          <div class="stat-value" id="stat-states">—</div>
+          <div class="stat-sub" id="stat-clr-merge">Bison %define lr.type lalr</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Terminals / Non-Term</div>
+          <div class="stat-value" id="stat-syms">—</div>
+          <div class="stat-sub">Tokens + variables</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Parser Conflicts</div>
+          <div class="stat-value" id="stat-conflicts">—</div>
+          <div class="stat-sub" id="stat-conflict-sub">Shift/Reduce &amp; Reduce/Reduce</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Last Simulation</div>
+          <div class="stat-value" id="stat-sim">—</div>
+          <div class="stat-sub" id="stat-sim-input">No input tested yet</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header">
+          <div class="card-title"><span class="ph-dot" style="background:var(--accent)"></span>Interactive Compiler Pipeline</div>
+          <span style="font-size:12px; color:var(--muted);">Click any stage to inspect it</span>
+        </div>
+        <div class="card-body">
+          <div class="pipeline-grid">
+            <div class="pipe-step" onclick="switchView('grammar')">
+              <div class="pipe-num">01 · CFG</div>
+              <h4>Grammar Input</h4>
+              <p>Parse, validate, classify terminals/non-terminals, generate <code>parser.y</code> &amp; <code>lexer.l</code>.</p>
+            </div>
+            <div class="pipe-step" onclick="switchView('firstfollow')">
+              <div class="pipe-num">02 · SETS</div>
+              <h4>FIRST &amp; FOLLOW</h4>
+              <p>Fixed-point calculation of nullable symbols, FIRST, and FOLLOW sets.</p>
+            </div>
+            <div class="pipe-step" onclick="switchView('automaton')">
+              <div class="pipe-num">03 · BISON</div>
+              <h4>LALR Automaton</h4>
+              <p>GNU Bison builds LALR(1) states, LR items, lookaheads, and CLR core merges.</p>
+            </div>
+            <div class="pipe-step" onclick="switchView('tables')">
+              <div class="pipe-num">04 · TABLES</div>
+              <h4>ACTION &amp; GOTO</h4>
+              <p>Shift, Reduce, Accept, GOTO transitions, and conflict diagnostics.</p>
+            </div>
+            <div class="pipe-step" onclick="switchView('simulator')">
+              <div class="pipe-num">05 · TRACE</div>
+              <h4>Flex + LR Simulator</h4>
+              <p>Tokenize input with Flex rules and step through LR stack &amp; actions.</p>
+            </div>
+            <div class="pipe-step" onclick="switchView('parsetree')">
+              <div class="pipe-num">06 · TREE</div>
+              <h4>Parse Tree</h4>
+              <p>Bottom-up derivation tree showing parent-child reductions &amp; lexemes.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="ph-dot" style="background:var(--accent2)"></span>Sample Grammars (Quick Load)</div>
+        </div>
+        <div class="card-body">
+          <div class="samples-grid" id="home-samples-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. GRAMMAR INPUT -->
+    <section class="view-section" id="view-grammar">
+      <div class="grid-sidebar">
+        <!-- Left Editor -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="ph-dot" style="background:var(--warn)"></span>Context-Free Grammar</div>
+            <select id="sample-select" class="select-input" style="width:auto; padding:5px 10px; font-size:12px;">
+              <option value="">Load a sample grammar…</option>
+            </select>
+          </div>
+          <div class="card-body">
+            <textarea id="grammar-input" class="code-input" spellcheck="false" placeholder="E -> E + T | T&#10;T -> T * F | F&#10;F -> ( E ) | id"></textarea>
+
+            <div style="display:flex; gap:10px; margin-top:12px; flex-wrap:wrap;">
+              <button class="btn btn-primary" id="btn-analyze" onclick="analyzeCurrentGrammar()">Compile &amp; Analyze with Bison</button>
+              <button class="btn" onclick="clearGrammar()">Clear</button>
+            </div>
+
+            <div id="grammar-validation-box" style="margin-top:14px;"></div>
+
+            <div style="margin-top:16px; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:13px;">
+              <div style="font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:var(--accent2); margin-bottom:6px;">
+                Supported Grammar Syntax
+              </div>
+              <ul style="padding-left:18px; font-size:12.5px; color:var(--muted); line-height:1.7;">
+                <li>One production per line: <code>LHS -&gt; alt1 | alt2</code> (also supports <code>→</code>, <code>::=</code>, and continuation lines starting with <code>|</code>).</li>
+                <li>Separate all grammar symbols on the RHS by spaces (e.g. <code>F -&gt; ( E ) | id</code>).</li>
+                <li>The <strong>LHS of the first rule</strong> is the start symbol.</li>
+                <li>All symbols appearing on any LHS are <strong>non-terminals</strong>; all other symbols are <strong>terminals</strong>.</li>
+                <li>Use <code>eps</code> or <code>ε</code> for empty (epsilon) productions (mapped to Bison <code>%empty</code>).</li>
+                <li>Lines starting with <code>#</code> or <code>//</code> are ignored as comments.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Summary & Artifacts -->
+        <div style="display:flex; flex-direction:column; gap:18px;">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="ph-dot" style="background:var(--accent)"></span>Grammar Structure &amp; Augmented Rules</div>
+              <span id="grammar-command-badge" style="font-family:var(--mono); font-size:11px; color:var(--muted);"></span>
+            </div>
+            <div class="card-body" id="grammar-summary-body">
+              <p style="color:var(--muted);">Analyze a grammar to see its start symbol, terminals, non-terminals, and numbered rules.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="ph-dot" style="background:var(--accent2)"></span>Generated GNU Bison &amp; Flex Artifacts</div>
+            </div>
+            <div class="card-body">
+              <div class="subtabs" id="artifact-tabs">
+                <button class="subtab active" data-art="parserY">parser.y</button>
+                <button class="subtab" data-art="lexerL">lexer.l</button>
+                <button class="subtab" data-art="parserOutput">parser.output</button>
+                <button class="subtab" data-art="parserDot">parser.dot</button>
+                <button class="subtab" data-art="parserTabH">parser.tab.h</button>
+                <button class="subtab" data-art="parserXml">parser.xml</button>
+              </div>
+              <pre class="code-view" id="artifact-code-view">Compile a grammar to inspect real GNU Bison and Flex generated files.</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. FIRST & FOLLOW -->
+    <section class="view-section" id="view-firstfollow">
+      <div class="alert alert-info">
+        <strong>Why FIRST &amp; FOLLOW matter for LALR(1):</strong>
+        During LR(1) closure on an item <code>[A → α • B β, a]</code>, the parser computes <code>FIRST(β a)</code> to determine the exact lookahead terminals for newly added items <code>[B → • γ, b]</code>.
+        Unlike SLR(1), which reduces using the entire <code>FOLLOW(A)</code> set, LALR(1) merges LR(1) states with identical LR(0) cores and unites only their precise lookahead sets—avoiding spurious reduce conflicts!
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="ph-dot" style="background:var(--accent)"></span>Non-Terminal FIRST &amp; FOLLOW Sets</div>
+          </div>
+          <div class="card-body" id="ff-nonterminals-body"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="ph-dot" style="background:var(--accent2)"></span>Terminal FIRST Sets</div>
+          </div>
+          <div class="card-body" id="ff-terminals-body"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. LALR AUTOMATON -->
+    <section class="view-section" id="view-automaton">
+      <div id="clr-merge-banner"></div>
+
+      <div class="grid-automaton">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="ph-dot" style="background:var(--accent)"></span>Interactive LALR(1) State Automaton</div>
+            <span style="font-size:12px; color:var(--muted);">Click any state node to inspect items &amp; lookaheads · Drag to pan · Scroll to zoom</span>
+          </div>
+          <div class="card-body" style="padding:12px;">
+            <div class="svg-stage" id="automaton-stage">
+              <div class="svg-toolbar">
+                <button class="btn btn-sm" onclick="zoomSvg('automaton', 1.2)">+</button>
+                <button class="btn btn-sm" onclick="zoomSvg('automaton', 0.8)">−</button>
+                <button class="btn btn-sm" onclick="fitSvg('automaton')">Fit</button>
+              </div>
+              <svg id="automaton-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+              <div class="svg-legend">
+                <span class="legend-item"><span class="legend-dot" style="background:var(--accent)"></span>Start State (0)</span>
+                <span class="legend-item"><span class="legend-dot" style="background:var(--success)"></span>Accept State</span>
+                <span class="legend-item"><span class="legend-dot" style="background:var(--danger)"></span>Conflict State</span>
+                <span class="legend-item"><span class="legend-dot" style="background:var(--accent2)"></span>Selected</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="ph-dot" style="background:var(--accent2)"></span>State Inspector</div>
+            <span id="inspector-state-badge" class="status-pill accent">State 0</span>
+          </div>
+          <div class="card-body" style="max-height:584px; overflow-y:auto;">
+            <div class="state-list-strip" id="state-list-strip"></div>
+            <div id="state-inspector-body"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:18px;" id="clr-merge-card">
+        <div class="card-header">
+          <div class="card-title"><span class="ph-dot" style="background:#f472b6"></span>CLR(1) → LALR(1) Core State Merging Analysis</div>
+        </div>
+        <div class="card-body" id="clr-merge-body"></div>
+      </div>
+    </section>
+
+    <!-- 5. PARSING TABLES -->
+    <section class="view-section" id="view-tables">
+      <div id="tables-conflict-banner"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="ph-dot" style="background:var(--accent)"></span>LALR(1) ACTION &amp; GOTO Parsing Table (from GNU Bison)</div>
+          <span style="font-size:12px; color:var(--muted);"><code>sN</code> = Shift N · <code>rK</code> = Reduce Rule K · <code>acc</code> = Accept · Click state row to inspect state</span>
+        </div>
+        <div class="card-body" id="parsing-tables-body"></div>
+      </div>
+
+      <div class="card" style="margin-top:18px;" id="counterexamples-card">
+        <div class="card-header">
+          <div class="card-title"><span class="ph-dot" style="background:var(--danger)"></span>GNU Bison Diagnostics &amp; Counterexamples</div>
+        </div>
+        <div class="card-body" id="counterexamples-body"></div>
+      </div>
+    </section>
+
+    <!-- 6. PARSING SIMULATOR -->
+    <section class="view-section" id="view-simulator">
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-header">
+          <div class="card-title"><span class="ph-dot" style="background:var(--accent2)"></span>Input String &amp; Quick Presets</div>
+        </div>
+        <div class="card-body">
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <input type="text" id="sim-input" class="line-input" style="flex:1; min-width:260px;" value="id + id * id" placeholder="Enter input string, e.g. id + id * id" />
+            <button class="btn btn-primary" id="btn-simulate" onclick="runSimulation()">Tokenize &amp; Simulate Parse</button>
+          </div>
+          <div id="sim-presets" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;"></div>
+        </div>
+      </div>
+
+      <div id="sim-result-banner"></div>
+
+      <div class="grid-2" style="margin-bottom:18px;">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="ph-dot" style="background:var(--warn)"></span>Flex Lexical Token Stream</div>
+            <span id="flex-status-label" style="font-family:var(--mono); font-size:11px; color:var(--muted);"></span>
+          </div>
+          <div class="card-body" id="sim-tokens-body"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="ph-dot" style="background:var(--accent)"></span>Symbol Table (Identifiers)</div>
+          </div>
+          <div class="card-body" id="sim-symtab-body"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="ph-dot" style="background:var(--accent2)"></span>Step-by-Step LALR(1) Parsing Trace</div>
+          <span id="sim-step-counter" style="font-family:var(--mono); font-size:12px; color:var(--muted);">Step 0 / 0</span>
+        </div>
+        <div class="card-body">
+          <div class="sim-controls">
+            <button class="btn btn-sm" onclick="simFirst()">⏮ First</button>
+            <button class="btn btn-sm" onclick="simPrev()">◀ Prev</button>
+            <button class="btn btn-sm btn-primary" id="btn-sim-play" onclick="simTogglePlay()">▶ Play</button>
+            <button class="btn btn-sm" onclick="simNext()">Next ▶</button>
+            <button class="btn btn-sm" onclick="simLast()">Last ⏭</button>
+            <button class="btn btn-sm btn-teal" onclick="switchView('parsetree')">View Parse Tree →</button>
+          </div>
+
+          <div class="step-spotlight" id="step-spotlight">
+            <div>
+              <div class="spot-label">Parsing Stack</div>
+              <div class="spot-val" id="spot-stack">—</div>
+            </div>
+            <div>
+              <div class="spot-label">Remaining Input</div>
+              <div class="spot-val" id="spot-input">—</div>
+            </div>
+            <div>
+              <div class="spot-label">Parser Action</div>
+              <div class="spot-val" id="spot-action">—</div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:80px;">Step #</th>
+                  <th>Parsing Stack</th>
+                  <th>Remaining Input</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="sim-trace-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. PARSE TREE -->
+    <section class="view-section" id="view-parsetree">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="ph-dot" style="background:var(--accent2)"></span>LALR(1) Parse Tree Visualization</div>
+          <span id="parsetree-status-note" style="font-size:12px; color:var(--muted);"></span>
+        </div>
+        <div class="card-body" style="padding:12px;">
+          <div class="svg-stage" id="tree-stage" style="height:600px;">
+            <div class="svg-toolbar">
+              <button class="btn btn-sm" onclick="zoomSvg('tree', 1.2)">+</button>
+              <button class="btn btn-sm" onclick="zoomSvg('tree', 0.8)">−</button>
+              <button class="btn btn-sm" onclick="fitSvg('tree')">Fit</button>
+            </div>
+            <svg id="tree-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+            <div class="svg-legend">
+              <span class="legend-item"><span class="legend-dot" style="background:var(--accent)"></span>Non-Terminal (Rule Reduction)</span>
+              <span class="legend-item"><span class="legend-dot" style="background:var(--accent2)"></span>Terminal Leaf (Lexeme)</span>
+              <span class="legend-item"><span class="legend-dot" style="background:var(--warn)"></span>Epsilon (ε)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. ABOUT PROJECT -->
+    <section class="view-section" id="view-about">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="ph-dot" style="background:var(--accent)"></span>Project Overview &amp; Architecture</div>
+          </div>
+          <div class="card-body" style="color:var(--muted); line-height:1.75;">
+            <p style="margin-bottom:12px; color:var(--text);">
+              <strong>LALR Parser Visualizer using YACC/Bison</strong> is a Compiler Design Project-Based Learning (PBL)
+              application that bridges theoretical LR parsing concepts with real GNU compiler toolchain artifacts.
+            </p>
+            <ul style="padding-left:20px; margin-bottom:14px;">
+              <li><strong>Grammar Front-End:</strong> Validates CFGs, detects malformed rules, identifies start symbols, and computes mathematical <code>FIRST</code> and <code>FOLLOW</code> sets.</li>
+              <li><strong>GNU Bison Engine:</strong> Compiles the grammar with <code>%define lr.type lalr</code> and <code>%define lr.default-reduction accepting</code>, producing real <code>parser.tab.c</code>, <code>parser.tab.h</code>, <code>parser.output</code>, <code>parser.dot</code>, and <code>parser.xml</code> artifacts.</li>
+              <li><strong>CLR(1) → LALR(1) Core Merging:</strong> Runs an auxiliary <code>%define lr.type canonical-lr</code> pass to illustrate exactly which LR(1) states share identical LR(0) cores and merge into compact LALR(1) states.</li>
+              <li><strong>Flex Integration:</strong> Generates <code>lexer.l</code> via <code>win_flex</code>/<code>flex</code>, classifies tokens, builds a Symbol Table (<code>id1, id2…</code>), and flags lexical errors.</li>
+              <li><strong>Interactive Simulator &amp; Parse Tree:</strong> Executes shift/reduce/GOTO/accept/error transitions directly from Bison's ACTION &amp; GOTO tables and renders the derivation tree.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="ph-dot" style="background:var(--accent2)"></span>Original Attribution &amp; License</div>
+          </div>
+          <div class="card-body" style="color:var(--muted); line-height:1.75;">
+            <p style="margin-bottom:12px;">
+              This project evolves and extends the open-source <strong>LexiTAC</strong> repository
+              (<em>Symbol Table, Lexical Analysis &amp; TAC Generation — CSE314 Compiler Design</em>) originally created by
+              <strong style="color:var(--text);">Md. Emon Hossain</strong> under the <strong>MIT License</strong>.
+            </p>
+            <p style="margin-bottom:12px;">
+              The original C/Flex/Bison CLI source files (<code>lexer.l</code>, <code>parser.y</code>, <code>Makefile</code>, and <code>c_code/leci.c</code>)
+              are preserved and enhanced alongside the new full-stack LALR(1) Bison visualizer.
+            </p>
+            <div class="alert alert-info" style="margin-top:14px;">
+              <strong>System Requirement:</strong> Requires <strong>Node.js (v18+)</strong> and <strong>GNU Bison + Flex</strong>
+              (on Windows: <code>winget install WinFlexBison.win_flex_bison</code>; on Linux: <code>sudo apt install bison flex</code>; on macOS: <code>brew install bison flex</code>).
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "name": "lalr-parser-visualizer-yacc-bison",
+  "version": "1.0.0",
+  "description": "LALR(1) Parser Visualizer using GNU Bison/YACC and Flex — University Compiler Design PBL Project (evolved from LexiTAC)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/verify.js"
+  },
+  "keywords": [
+    "compiler-design",
+    "lalr",
+    "bison",
+    "yacc",
+    "flex",
+    "parser-visualizer",
+    "first-follow"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
